@@ -3,4 +3,4 @@ __pycache__/
 *.log
 config/*.toml
 !config/example.toml
-tests/vm/work/
+testlab/work/

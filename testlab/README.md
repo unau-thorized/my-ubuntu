@@ -1,0 +1,95 @@
+# testlab — prova di my-ubuntu in una VM
+
+> Valgono integralmente il disclaimer e le condizioni del [README principale](../README.md): uso a tuo esclusivo rischio, nessuna responsabilità dell'autore.
+
+La VM ha UEFI con Secure Boot attivo (OVMF con chiavi Microsoft, come un PC reale), un SSD **NVMe emulato da 30 GB** (file qcow2 sparso, occupa solo lo spazio usato) e rete NAT.
+
+## 1. Sull'host
+
+Requisiti: Linux con KVM, circa 10 GB liberi per la ISO.
+
+```
+sudo apt install qemu-system-x86 qemu-utils ovmf curl gpgv
+testlab/vm.sh install            # Ubuntu Desktop 26.04 (default)
+testlab/vm.sh install 26.10      # oppure un'altra versione
+```
+
+Lo script scarica `SHA256SUMS`, ne verifica la firma con la chiave CD Image di Ubuntu, scarica la ISO (riprende i download interrotti), ne verifica il checksum, crea la VM e la avvia dalla ISO.
+
+Variabili utili: `RAM=6144`, `CPUS=2`, `DISK_SIZE=40G`, `WORK=/percorso/con/spazio`.
+
+## 2. Nella live (dentro la VM)
+
+Al menu della live scegli **Try Ubuntu** e chiudi l'installer. Apri un terminale (Ctrl+Alt+T).
+
+La tastiera della live è US: per l'italiano esegui prima
+
+```
+gsettings set org.gnome.desktop.input-sources sources "[('xkb','it')]"
+```
+
+### Opzione A — dalla tua copia locale (consigliata mentre sviluppi)
+
+La cartella della repo sull'host è condivisa in sola lettura con la VM:
+
+```
+sudo mkdir -p /mnt/myubuntu
+sudo mount -t 9p -o trans=virtio,ro myubuntu /mnt/myubuntu
+cd /mnt/myubuntu
+```
+
+### Opzione B — da GitHub (prova la versione pubblicata)
+
+Funziona solo se la repo è pubblica:
+
+```
+cd ~
+wget -qO- https://github.com/unau-thorized/my-ubuntu/archive/refs/heads/main.tar.gz | tar xz
+cd my-ubuntu-main
+```
+
+### Lancio
+
+```
+sudo python3 -B myubuntu.py --config testlab/vm.toml --dry-run
+sudo python3 -B myubuntu.py --config testlab/vm.toml
+```
+
+Il disco da confermare è `/dev/nvme0n1`. Alla fine annota la chiave di recovery mostrata e copia il log se serve:
+
+```
+ls /tmp/myubuntu-*.log
+```
+
+## 3. Primo avvio del sistema installato
+
+Spegni la VM, poi sull'host:
+
+```
+testlab/vm.sh boot
+```
+
+Cosa verificare:
+
+- GRUB chiede la passphrase (tastiera US) e sblocca `/boot`
+- il sistema parte senza chiedere altre password per root
+- login con l'utente `test`
+- nel sistema installato:
+  ```
+  lsblk -f
+  sudo cryptsetup luksDump /dev/nvme0n1p2 | grep -E "Version|Key Slot"
+  sudo cryptsetup luksDump /dev/nvme0n1p3 | grep -E "Version|^  [0-9]: luks2"
+  cat /etc/crypttab /etc/fstab
+  sudo lsinitramfs /boot/initrd.img-$(uname -r) | grep cryptroot
+  mokutil --sb-state
+  systemctl is-enabled fstrim.timer
+  swapon --show
+  ```
+- prova anche la chiave di recovery al posto della passphrase in GRUB
+
+## Ripartire da zero
+
+```
+testlab/vm.sh reset    # nuovo disco e NVRAM, la ISO resta
+testlab/vm.sh clean    # cancella anche la ISO
+```

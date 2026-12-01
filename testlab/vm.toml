@@ -2,6 +2,10 @@
 disk = "/dev/nvme0n1"
 hostname = "myubuntu-vm"
 
+[requirements]
+min_ram_gib = 3.5
+min_disk_gb = 25
+
 [crypt]
 header_backup_dir = "/tmp/luks-headers"
 

@@ -81,7 +81,8 @@
 - [x] backup header LUKS opzionale, copia log, umount -R, close, sync
 
 ### 11. test end-to-end in QEMU
-- [x] script `tests/vm/run-vm.sh` (OVMF Secure Boot, NVMe emulato, repo via 9p) e `tests/vm/vm.toml`
+- [x] `testlab/vm.sh`: download ISO con verifica firma (gpgv, chiave CD Image Ubuntu) e checksum, VM QEMU con OVMF Secure Boot, NVMe 30 GB, repo via 9p
+- [x] `testlab/vm.toml` (requisiti ridotti per la VM) e `testlab/README.md` con istruzioni per la live
 - [ ] esecuzione da parte di Marco su ISO reale
 
 ### Prossime fasi (future)

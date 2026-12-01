@@ -86,18 +86,7 @@ Il log va in `/tmp/myubuntu-<data>.log` (permessi 0600) e a fine installazione v
 
 ## Test in macchina virtuale
 
-`tests/vm/run-vm.sh` avvia una VM QEMU con UEFI + Secure Boot (OVMF con chiavi Microsoft) e un disco NVMe emulato da 130 GB.
-
-```
-sudo apt install qemu-system-x86 ovmf
-tests/vm/run-vm.sh install ubuntu-desktop.iso
-```
-Nella live della VM:
-```
-sudo mount -t 9p -o trans=virtio,ro myubuntu /mnt
-cd /mnt && sudo python3 -B myubuntu.py --config tests/vm/vm.toml
-```
-Poi spegni e avvia il sistema installato con `tests/vm/run-vm.sh boot`. `tests/vm/run-vm.sh reset` cancella disco e NVRAM della VM.
+La cartella [`testlab/`](testlab/README.md) contiene lo script che scarica e verifica la ISO, crea una VM con UEFI + Secure Boot e un SSD NVMe da 30 GB, e le istruzioni da eseguire nella live.
 
 ## Test unitari
 
