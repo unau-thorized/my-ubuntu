@@ -124,9 +124,28 @@ def teardown_cdrom_repo(ctx):
         r.run(["rmdir", ctx.tpath(CDROM_MP)], check=False)
 
 
+INITRD_PACKAGES = {
+    "dracut": ["dracut", "systemd-cryptsetup"],
+    "initramfs-tools": ["initramfs-tools", "cryptsetup-initramfs"],
+}
+
+
+def initrd_generator(ctx):
+    if "initrd" not in ctx.state:
+        choice = ctx.cfg["packages"]["initrd"]
+        if choice == "auto":
+            if not ctx.dry_run and not installed(ctx, "dracut") and installed(ctx, "initramfs-tools"):
+                choice = "initramfs-tools"
+            else:
+                choice = "dracut"
+        ctx.state["initrd"] = choice
+        ctx.runner.log(f"generatore initramfs: {choice}")
+    return ctx.state["initrd"]
+
+
 def install_packages(ctx):
     pk = ctx.cfg["packages"]
-    wanted = list(pk["required"]) + list(pk["extra"])
+    wanted = list(pk["required"]) + INITRD_PACKAGES[initrd_generator(ctx)] + list(pk["extra"])
     if not kernels(ctx):
         wanted.append(pk["kernel"])
     missing = [p for p in wanted if not installed(ctx, p)]
@@ -197,13 +216,32 @@ def make_swapfile(ctx):
 
 
 def configure_initramfs(ctx):
-    set_conf_var(ctx, "/etc/cryptsetup-initramfs/conf-hook", "KEYFILE_PATTERN", ctx.cfg["crypt"]["keyfile_path"])
-    ctx.runner.write(ctx.tpath("/etc/initramfs-tools/conf.d/myubuntu.conf"), "UMASK=0077\n")
+    kf = ctx.cfg["crypt"]["keyfile_path"]
+    if initrd_generator(ctx) == "dracut":
+        ctx.runner.run(["mkdir", "-p", ctx.tpath("/etc/dracut.conf.d")])
+        ctx.runner.write(ctx.tpath("/etc/dracut.conf.d/90-myubuntu.conf"), (
+            'add_dracutmodules+=" crypt "\n'
+            f'install_items+=" {kf} "\n'
+        ))
+    else:
+        set_conf_var(ctx, "/etc/cryptsetup-initramfs/conf-hook", "KEYFILE_PATTERN", kf)
+        ctx.runner.write(ctx.tpath("/etc/initramfs-tools/conf.d/myubuntu.conf"), "UMASK=0077\n")
+
+
+def luks_cmdline(ctx):
+    c = ctx.cfg["crypt"]
+    u = system.uuid(ctx, system.layout(ctx)["root"])
+    args = [f"rd.luks.name={u}={c['root_name']}", f"rd.luks.key={u}={c['keyfile_path']}"]
+    if c["discard"]:
+        args.append(f"rd.luks.options={u}=discard")
+    return " ".join(args)
 
 
 def configure_grub(ctx):
     b = ctx.cfg["boot"]
     lines = ["GRUB_ENABLE_CRYPTODISK=y", f"GRUB_TIMEOUT={b['grub_timeout']}"]
+    if initrd_generator(ctx) == "dracut":
+        lines.append(f'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX {luks_cmdline(ctx)}"')
     if b["kernel_cmdline_extra"]:
         lines.append(f'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT {b["kernel_cmdline_extra"]}"')
     if b["grub_font"]:
@@ -264,9 +302,17 @@ def create_user(ctx):
 
 def build_boot(ctx):
     b = ctx.cfg["boot"]
-    for ver in kernels(ctx) or ["all"]:
-        has_initrd = os.path.exists(ctx.tpath(f"/boot/initrd.img-{ver}"))
-        system.chroot(ctx, "update-initramfs", "-u" if has_initrd else "-c", "-k", ver)
+    gen = initrd_generator(ctx)
+    for ver in kernels(ctx) or ["<kver>"]:
+        image = f"/boot/initrd.img-{ver}"
+        if gen == "dracut":
+            system.chroot(ctx, "dracut", "--force", image, ver)
+        else:
+            has_initrd = os.path.exists(ctx.tpath(image))
+            system.chroot(ctx, "update-initramfs", "-u" if has_initrd else "-c", "-k", ver)
+        if not ctx.dry_run and os.stat(ctx.tpath(image)).st_mode & 0o077:
+            ctx.runner.log(f"AVVISO: {image} creato leggibile da altri utenti, correggo i permessi")
+            ctx.runner.run(["chmod", "0600", ctx.tpath(image)])
     cmd = [
         "grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi",
         f"--bootloader-id={b['efi_bootloader_id']}", "--uefi-secure-boot", "--recheck",
@@ -280,14 +326,25 @@ def build_boot(ctx):
 def verify(ctx):
     if ctx.dry_run:
         return
-    kf_name = os.path.basename(ctx.cfg["crypt"]["keyfile_path"])
+    kf = ctx.cfg["crypt"]["keyfile_path"]
+    gen = initrd_generator(ctx)
     for ver in kernels(ctx):
         initrd = ctx.tpath(f"/boot/initrd.img-{ver}")
         if os.stat(initrd).st_mode & 0o077:
             raise InstallError(f"{initrd} è leggibile da altri utenti")
-        r = system.chroot(ctx, "lsinitramfs", f"/boot/initrd.img-{ver}", readonly=True)
-        if "cryptroot/keyfiles/" not in r.stdout:
-            raise InstallError(f"keyfile {kf_name} assente nell'initramfs {ver}")
+        if gen == "dracut":
+            listing = system.chroot(ctx, "lsinitrd", f"/boot/initrd.img-{ver}", readonly=True).stdout
+            needed = [kf.lstrip("/"), "systemd-cryptsetup"]
+        else:
+            listing = system.chroot(ctx, "lsinitramfs", f"/boot/initrd.img-{ver}", readonly=True).stdout
+            needed = ["cryptroot/keyfiles/"]
+        for item in needed:
+            if item not in listing:
+                raise InstallError(f"{item} assente nell'initramfs {ver}")
+    if gen == "dracut":
+        with open(ctx.tpath("/boot/grub/grub.cfg")) as f:
+            if "rd.luks.key=" not in f.read():
+                raise InstallError("/boot/grub/grub.cfg non passa rd.luks.key al kernel")
     esp_cfg = ctx.tpath(f"/boot/efi/EFI/{ctx.cfg['boot']['efi_bootloader_id']}/grub.cfg")
     if not os.path.exists(esp_cfg):
         raise InstallError(f"{esp_cfg} non trovato")

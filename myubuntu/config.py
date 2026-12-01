@@ -55,9 +55,9 @@ DEFAULTS = {
         "kdump": True,
     },
     "packages": {
+        "initrd": "auto",
         "required": [
             "cryptsetup",
-            "cryptsetup-initramfs",
             "grub-efi-amd64-signed",
             "shim-signed",
             "efibootmgr",
@@ -135,6 +135,8 @@ def validate(cfg):
         raise ConfigError("crypt.sector_size deve essere 512 o 4096")
     if cfg["filesystem"]["root_fstype"] != "ext4":
         raise ConfigError("filesystem.root_fstype: supportato solo ext4")
+    if cfg["packages"]["initrd"] not in ("auto", "dracut", "initramfs-tools"):
+        raise ConfigError("packages.initrd deve essere auto, dracut o initramfs-tools")
     if cfg["source"]["variant"] not in ("minimal", "standard"):
         raise ConfigError("source.variant deve essere minimal o standard")
     parse_size(p["esp_size"])

@@ -20,7 +20,7 @@
 Riprodurre in modo automatico e ripetibile, partendo da una live di Ubuntu Desktop, un'installazione non ottenibile con l'installer standard:
 
 - `/boot` cifrato con LUKS1, sbloccato da GRUB con passphrase
-- root cifrata con LUKS2 (argon2id), sbloccata da un keyfile contenuto nell'initramfs
+- root cifrata con LUKS2 (argon2id), sbloccata da un keyfile contenuto nell'initramfs (dracut dalla 26.04, initramfs-tools per le versioni precedenti, scelto in automatico)
 - nessun segreto memorizzato in TPM
 - chiave di recovery su un keyslot dedicato, backup opzionale degli header LUKS
 

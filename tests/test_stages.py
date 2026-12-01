@@ -93,13 +93,29 @@ class DryRunPlanTest(unittest.TestCase):
         self.assertIn("LUKS_ROOT UUID=", text)
         self.assertIn("luks,discard", text)
         self.assertIn("/swapfile none swap", text)
-        self.assertIn("KEYFILE_PATTERN=/etc/luks/boot_os.keyfile", text)
-        self.assertIn("UMASK=0077", text)
+        self.assertIn('install_items+=" /etc/luks/boot_os.keyfile "', text)
+        self.assertIn("rd.luks.key=<UUID:nvme0n1p3>=/etc/luks/boot_os.keyfile", text)
+        self.assertIn("rd.luks.options=<UUID:nvme0n1p3>=discard", text)
+        self.assertIn("systemd-cryptsetup", text)
+        self.assertIn("dracut --force '/boot/initrd.img-<kver>' '<kver>'", text)
         self.assertIn("grub-install", text)
         self.assertIn("--uefi-secure-boot", text)
         self.assertIn("purge", text)
         self.assertIn("luksHeaderBackup", text)
         self.assertIn("cryptsetup close LUKS_BOOT", text)
+        os.unlink(log)
+
+    def test_initramfs_tools_mode(self):
+        ctx, log = make_ctx(target={"mountpoint": "/nonexistent-target"}, packages={"initrd": "initramfs-tools"})
+        chroot.configure_grub(ctx)
+        chroot.configure_initramfs(ctx)
+        chroot.install_packages(ctx)
+        with open(log) as f:
+            text = f.read()
+        self.assertIn("KEYFILE_PATTERN=/etc/luks/boot_os.keyfile", text)
+        self.assertIn("UMASK=0077", text)
+        self.assertIn("cryptsetup-initramfs", text)
+        self.assertNotIn("rd.luks", text)
         os.unlink(log)
 
     def test_keyfile_slot_uses_fast_pbkdf(self):

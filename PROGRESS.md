@@ -93,7 +93,9 @@
   - [x] diagnostica giro 2: nessun processo usa LUKS_ROOT (fuser vuoto) ma il mount resta nel mountinfo di ~10 processi → copie in altri mount namespace
   - [x] fix: il programma si ri-esegue sotto `unshare --mount --propagation private`; le fasi successive rimontano /target (e riaprono i volumi) da sole
   - [x] fix: output e log in UTF-8
-  - [ ] giro 3
+  - [x] giro 3: apt con `cdrom.sources` della ISO OK; `cryptsetup-initramfs` non esiste nella pool: dalla 26.04 il generatore initramfs di default è dracut (con systemd)
+  - [x] fix: `packages.initrd = auto|dracut|initramfs-tools`; con dracut: `systemd-cryptsetup`, `/etc/dracut.conf.d/90-myubuntu.conf` (modulo crypt + keyfile), `rd.luks.name/key/options` sulla cmdline via grub.d, verifica con lsinitrd; initramfs-tools resta per le versioni precedenti
+  - [ ] giro 4
 
 ### Prossime fasi (future)
 - [ ] chiavi Secure Boot proprie (MOK) e GRUB con config firmata

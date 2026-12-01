@@ -20,6 +20,7 @@ class Context:
     runner: Runner
     interactive: bool = True
     secrets: dict = field(default_factory=dict)
+    state: dict = field(default_factory=dict)
 
     @property
     def dry_run(self):

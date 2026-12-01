@@ -50,7 +50,8 @@ efi_extra_removable = false
 kdump = true
 
 [packages]
-required = ["cryptsetup", "cryptsetup-initramfs", "grub-efi-amd64-signed", "shim-signed", "efibootmgr"]
+initrd = "auto"
+required = ["cryptsetup", "grub-efi-amd64-signed", "shim-signed", "efibootmgr"]
 kernel = "linux-generic"
 extra = []
 
