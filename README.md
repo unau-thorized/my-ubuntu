@@ -14,39 +14,96 @@
 
 ## Scopo
 
-Riprodurre in modo automatico e ripetibile, partendo da una live di Ubuntu, un'installazione non ottenibile con l'installer standard:
+Riprodurre in modo automatico e ripetibile, partendo da una live di Ubuntu Desktop, un'installazione non ottenibile con l'installer standard:
 
-- `/boot` cifrato con LUKS, sbloccato da GRUB con passphrase
-- root cifrata con LUKS, sbloccata da un keyfile contenuto nell'initramfs
+- `/boot` cifrato con LUKS1, sbloccato da GRUB con passphrase
+- root cifrata con LUKS2 (argon2id), sbloccata da un keyfile contenuto nell'initramfs
 - nessun segreto memorizzato in TPM
+- chiave di recovery su un keyslot dedicato, backup opzionale degli header LUKS
+
+## Layout risultante
+
+| Partizione | Contenuto | Cifratura |
+|---|---|---|
+| p1 | ESP (`/boot/efi`, vfat) | no |
+| p2 | `/boot` (ext4) | LUKS1, PBKDF2 (GRUB non supporta argon2) |
+| p3 | `/` (ext4, swapfile opzionale) | LUKS2, argon2id |
+
+Keyslot (uguali su p2 e p3): 0 = passphrase, 1 = recovery, 2 = keyfile `/etc/luks/boot_os.keyfile`.
 
 ## Requisiti
 
-- Ubuntu live (desktop) avviata in modalità UEFI
-- `python3` (già presente nella live), solo libreria standard
-- privilegi di root
+- Ubuntu Desktop live (anche non LTS) avviata in modalità UEFI, Secure Boot consigliato
+- x86_64 Intel o AMD, RAM ≥ 8 GB, un SSD NVMe ≥ 120 GB che verrà **cancellato per intero**
+- `python3` della live, solo libreria standard
+- nessuna rete necessaria: tutto viene dalla ISO
 
 ## Uso
 
-```
-sudo python3 myubuntu.py --config config/example.toml --dry-run
-sudo python3 myubuntu.py --config config/example.toml
-sudo python3 myubuntu.py --config config/example.toml --stage partition
-```
+1. Avvia la live, apri un terminale e copia la repo (chiavetta, `git clone`, ecc.)
+2. Crea la tua config partendo dall'esempio (le chiavi omesse prendono il default):
+   ```
+   cp config/example.toml config/miopc.toml
+   ```
+   Obbligatori: `target.disk` e `user.name`.
+3. Verifica il piano senza toccare nulla:
+   ```
+   sudo python3 -B myubuntu.py --config config/miopc.toml --dry-run
+   ```
+4. Installa:
+   ```
+   sudo python3 -B myubuntu.py --config config/miopc.toml
+   ```
+5. Riavvia. GRUB chiede la passphrase (tastiera **US**), poi il sistema parte senza altre richieste.
 
-All'avvio il programma mostra il disclaimer e richiede l'accettazione esplicita.
+Una singola fase si lancia con `--stage <nome>`. Se un'installazione si interrompe, `--stage cleanup` smonta tutto e chiude i volumi.
+
+Il log va in `/tmp/myubuntu-<data>.log` (permessi 0600) e a fine installazione viene copiato in `/var/log/myubuntu-install.log` del sistema installato. Passphrase e password non vengono mai scritte nel log.
 
 ## Fasi
 
-| Fase        | Cosa fa                                              |
-|-------------|------------------------------------------------------|
-| `preflight` | verifiche ambiente, disclaimer, conferma disco       |
-| `partition` | tabella GPT, ESP, /boot, root                        |
-| `crypt`     | LUKS su /boot e root                                 |
-| `fmt`       | filesystem e mount sotto `/target`                   |
-| `extract`   | copia dei layer squashfs della live                  |
-| `chroot`    | fstab, crypttab, keyfile, initramfs, GRUB, utente    |
-| `cleanup`   | smontaggio e chiusura dei volumi                     |
+| Fase        | Cosa fa |
+|-------------|---------|
+| `preflight` | disclaimer, verifiche ambiente e disco, conferma del disco, raccolta passphrase |
+| `partition` | tabella GPT: ESP, /boot, root |
+| `crypt`     | LUKS1 su /boot, LUKS2 su root, keyslot di recovery, apertura volumi |
+| `fmt`       | filesystem e mount sotto `/target` |
+| `extract`   | copia dei layer squashfs della live (stesso metodo di curtin) |
+| `chroot`    | keyfile, crypttab, fstab, swapfile, GRUB, pacchetti dal repository della ISO, initramfs, utente, locale, verifiche finali |
+| `cleanup`   | backup header LUKS, copia del log, smontaggio e chiusura dei volumi |
+
+## Passphrase e recovery
+
+- **Passphrase LUKS**: la digiti in GRUB a ogni avvio. GRUB usa la tastiera US: lettere, cifre e spazio sono nella stessa posizione della tastiera italiana, i simboli no. Il programma avvisa se ne usi.
+- **Chiave di recovery**: generata casualmente (solo lettere minuscole e cifre, quindi sicura con qualsiasi layout), mostrata una volta sola. Scrivila su carta. Apre sia /boot sia root.
+- **Backup header** (`crypt.header_backup_dir`): consigliato su una chiavetta esterna. Attenzione: chi ha il backup e una passphrase valida al momento del backup può decifrare il disco anche dopo un cambio di passphrase.
+
+## Sicurezza: limiti noti
+
+- Con le chiavi Secure Boot standard (shim Canonical) il file `EFI/ubuntu/grub.cfg` nella ESP non è firmato: chi ha accesso fisico può alterarlo (attacco "evil maid"). La procedura con chiavi MOK proprie è prevista in una fase successiva.
+- `/boot` usa PBKDF2 perché GRUB non supporta argon2: una passphrase lunga compensa.
+- Il TRIM (`discard`) rivela quali blocchi sono liberi; è disattivabile con `crypt.discard = false`.
+
+## Test in macchina virtuale
+
+`tests/vm/run-vm.sh` avvia una VM QEMU con UEFI + Secure Boot (OVMF con chiavi Microsoft) e un disco NVMe emulato da 130 GB.
+
+```
+sudo apt install qemu-system-x86 ovmf
+tests/vm/run-vm.sh install ubuntu-desktop.iso
+```
+Nella live della VM:
+```
+sudo mount -t 9p -o trans=virtio,ro myubuntu /mnt
+cd /mnt && sudo python3 -B myubuntu.py --config tests/vm/vm.toml
+```
+Poi spegni e avvia il sistema installato con `tests/vm/run-vm.sh boot`. `tests/vm/run-vm.sh reset` cancella disco e NVRAM della VM.
+
+## Test unitari
+
+```
+python3 -m unittest
+```
 
 ## Stato
 

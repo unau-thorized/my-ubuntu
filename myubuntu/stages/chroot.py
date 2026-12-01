@@ -13,6 +13,8 @@ APT_OPTS = [
     "-o", f"Dir::Etc::SourceList={APT_LIST}",
     "-o", "Dir::Etc::SourceParts=/nonexistent",
     "-o", "APT::Get::List-Cleanup=0",
+    "-o", "Dpkg::Options::=--force-confdef",
+    "-o", "Dpkg::Options::=--force-confold",
 ]
 
 
@@ -26,7 +28,8 @@ def mount_api(ctx):
     r.run(["mount", "-t", "proc", "proc", ctx.tpath("/proc")])
     r.run(["mount", "--rbind", "/sys", ctx.tpath("/sys")])
     r.run(["mount", "--make-rslave", ctx.tpath("/sys")])
-    r.run(["mount", "-t", "tmpfs", "-o", "mode=0755", "tmpfs", ctx.tpath("/run")])
+    r.run(["mount", "--rbind", "/run", ctx.tpath("/run")])
+    r.run(["mount", "--make-rslave", ctx.tpath("/run")])
     r.log(f"filesystem API montati in {t}")
 
 
@@ -85,6 +88,8 @@ def teardown_cdrom_repo(ctx):
     for p in (APT_LIST, "/usr/sbin/policy-rc.d"):
         if ctx.dry_run or os.path.exists(ctx.tpath(p)):
             r.run(["rm", "-f", ctx.tpath(p)])
+    for lst in glob.glob(ctx.tpath("/var/lib/apt/lists/_media_cdrom_*")):
+        r.run(["rm", "-f", lst])
     r.run(["umount", ctx.tpath(CDROM_MP)], check=False)
     r.run(["rmdir", ctx.tpath(CDROM_MP)], check=False)
 
@@ -183,7 +188,9 @@ def configure_system(ctx):
         "ff02::2 ip6-allrouters\n"
     ))
     r.write(ctx.tpath("/etc/machine-id"), "", mode=0o444)
-    r.run(["rm", "-f", ctx.tpath("/var/lib/dbus/machine-id")])
+    dbus_id = ctx.tpath("/var/lib/dbus/machine-id")
+    if ctx.dry_run or (os.path.isfile(dbus_id) and not os.path.islink(dbus_id)):
+        r.run(["rm", "-f", dbus_id])
     for key in glob.glob(ctx.tpath("/etc/ssh/ssh_host_*")):
         r.run(["rm", "-f", key])
     zone = u["timezone"]
@@ -255,12 +262,12 @@ def run(ctx):
     if not ctx.dry_run and not system.is_mounted(ctx.target):
         raise InstallError(f"{ctx.target} non è montato")
     mount_api(ctx)
-    install_packages(ctx)
     write_keyfile(ctx)
     write_tables(ctx)
     make_swapfile(ctx)
-    configure_initramfs(ctx)
     configure_grub(ctx)
+    install_packages(ctx)
+    configure_initramfs(ctx)
     configure_system(ctx)
     create_user(ctx)
     build_boot(ctx)

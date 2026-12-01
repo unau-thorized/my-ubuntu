@@ -43,10 +43,47 @@
 - [x] test unitari (`python3 -m unittest`)
 - [ ] copia del log in /target/var/log a fine installazione (fase cleanup)
 ### 4. preflight
+- [x] disclaimer con accettazione esplicita (`ACCETTO`), anche per `--stage` singole
+- [x] controlli: root, x86_64, Intel/AMD, UEFI, RAM, Secure Boot (avviso), live, comandi, /target, mapper
+- [x] disco: tipo, NVMe, dimensione, non montato, non swap, non è la live, spazio per il layout
+- [x] conferma riscrivendo il percorso del disco
+- [x] passphrase LUKS (avviso tastiera US in GRUB), password utente, chiave di recovery generata
+
 ### 5. partition
+- [x] GPT con sfdisk (util-linux, sempre presente): ESP, /boot, root (tipo LUKS)
+- [x] testato su loop device
+
 ### 6. crypt
+- [x] /boot LUKS1 PBKDF2, root LUKS2 argon2id, sector 4096
+- [x] keyslot 0 passphrase, 1 recovery (via file 0600 in /run, cancellato subito), apertura con allow-discards
+- [x] testato su loop device: tutte le chiavi aprono entrambi i volumi, nessun segreto nel log
+
 ### 7. fmt
+- [x] vfat + ext4, mount sotto /target (ESP con umask=0077)
+
 ### 8. extract
+- [x] selezione layer: minimal[.standard][.<lingua>], fallback filesystem.squashfs
+- [x] overlay read-only + rsync -aHAXx
+- [x] testato con squashfs finti: whiteout, hardlink ok
+
 ### 9. chroot
+- [x] keyfile 4096 byte casuali, 0400, slot 2 con PBKDF veloce (il keyfile è già casuale)
+- [x] crypttab (luks,discard), fstab, swapfile
+- [x] grub.d/local.cfg (CRYPTODISK, timeout, cmdline extra, font) scritto PRIMA dei pacchetti
+- [x] pacchetti mancanti dal repository della ISO (firma verificata, niente trusted=yes); purge kdump se disattivato
+- [x] KEYFILE_PATTERN, UMASK=0077, hostname, hosts, machine-id, timezone, locale, tastiera, fstrim.timer
+- [x] utente con gruppi esistenti, password via stdin
+- [x] update-initramfs, grub-install --uefi-secure-boot, update-grub
+- [x] verifiche: keyfile nell'initramfs, initramfs 0600, cryptomount nel grub.cfg della ESP
+- [ ] **non testabile qui**: serve il test in VM
+
 ### 10. cleanup
+- [x] backup header LUKS opzionale, copia log, umount -R, close, sync
+
 ### 11. test end-to-end in QEMU
+- [x] script `tests/vm/run-vm.sh` (OVMF Secure Boot, NVMe emulato, repo via 9p) e `tests/vm/vm.toml`
+- [ ] esecuzione da parte di Marco su ISO reale
+
+### Prossime fasi (future)
+- [ ] chiavi Secure Boot proprie (MOK) e GRUB con config firmata
+- [ ] mount opzionali di altri dischi (es. WINDOWSDATA NTFS)

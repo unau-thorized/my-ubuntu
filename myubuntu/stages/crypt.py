@@ -28,10 +28,20 @@ def format_root(ctx, dev):
     ], input=ctx.secret("luks"), secret=True)
 
 
+def pbkdf_args(ctx, dev):
+    c = ctx.cfg["crypt"]
+    if dev == system.layout(ctx)["boot"]:
+        return ["--iter-time", str(c["boot_pbkdf_time_ms"])]
+    return ["--pbkdf", c["root_pbkdf"], "--pbkdf-memory", str(c["root_pbkdf_memory_kib"]),
+            "--iter-time", str(c["root_pbkdf_time_ms"])]
+
+
 def add_key_from_file(ctx, dev, slot, new_key_path, fast_pbkdf=False):
     cmd = ["cryptsetup", "luksAddKey", "--batch-mode", "--key-slot", str(slot)]
     if fast_pbkdf:
         cmd += ["--pbkdf", "pbkdf2", "--pbkdf-force-iterations", "1000"]
+    else:
+        cmd += pbkdf_args(ctx, dev)
     cmd += ["--key-file=-", dev, new_key_path]
     ctx.runner.run(cmd, input=ctx.secret("luks"), secret=True)
 

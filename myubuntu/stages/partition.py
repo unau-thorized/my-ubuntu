@@ -1,4 +1,6 @@
 import json
+import os
+import time
 
 from myubuntu import system
 from myubuntu.config import parse_size
@@ -40,6 +42,16 @@ def run(ctx):
         r.run(["blkdiscard", "-f", disk])
     r.run(["sfdisk", "--wipe", "always", "--wipe-partitions", "always", disk], input=sfdisk_script(ctx.cfg))
     r.run(["blockdev", "--rereadpt", disk], check=False)
+    r.run(["partx", "-u", disk], check=False)
     r.run(["udevadm", "settle"], check=False)
     lay = system.layout(ctx)
-    system.require_exists(ctx, lay["esp"], lay["boot"], lay["root"])
+    wait_for(ctx, lay["esp"], lay["boot"], lay["root"])
+
+
+def wait_for(ctx, *paths, timeout=15):
+    deadline = time.monotonic() + timeout
+    while not ctx.dry_run and not all(os.path.exists(p) for p in paths):
+        if time.monotonic() > deadline:
+            break
+        time.sleep(0.5)
+    system.require_exists(ctx, *paths)

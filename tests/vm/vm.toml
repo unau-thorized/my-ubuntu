@@ -1,0 +1,13 @@
+[target]
+disk = "/dev/nvme0n1"
+hostname = "myubuntu-vm"
+
+[crypt]
+header_backup_dir = "/tmp/luks-headers"
+
+[filesystem]
+swap_size = "2G"
+
+[user]
+name = "test"
+full_name = "Utente di test"
