@@ -23,7 +23,7 @@ WORK="${WORK:-$HERE/work}"
 RAM="${RAM:-8192}"
 CPUS="${CPUS:-4}"
 DISK_SIZE="${DISK_SIZE:-30G}"
-DISPLAY_MODE="${DISPLAY_MODE:-gtk}"
+DISPLAY_MODE="${DISPLAY_MODE:-auto}"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.secboot.fd}"
 OVMF_VARS_TEMPLATE="${OVMF_VARS_TEMPLATE:-/usr/share/OVMF/OVMF_VARS_4M.ms.fd}"
 CDIMAGE_FPRS="${CDIMAGE_FPRS:-843938DF228D22F7B3742BC0D94AA3F0EFE21092}"
@@ -37,7 +37,7 @@ die() { echo "ERRORE: $*" >&2; exit 1; }
 need() {
   local missing=()
   for c in "$@"; do command -v "$c" >/dev/null || missing+=("$c"); done
-  ((${#missing[@]} == 0)) || die "comandi mancanti: ${missing[*]} (sudo apt install qemu-system-x86 qemu-utils ovmf curl gpgv)"
+  ((${#missing[@]} == 0)) || die "comandi mancanti: ${missing[*]} (sudo apt install qemu-system-x86 qemu-utils ovmf curl gpgv virt-viewer)"
 }
 
 check_host() {
@@ -116,9 +116,24 @@ qemu_args() {
     -drive if=pflash,format=raw,unit=1,file="$VARS"
     -drive file="$DISK",if=none,id=nvm,format=qcow2,discard=unmap
     -device nvme,serial=myubuntu0001,drive=nvm
-    -device virtio-vga -display "$DISPLAY_MODE"
+    -device virtio-vga
     -nic user,model=virtio-net-pci
   )
+  local mode="$DISPLAY_MODE"
+  if [[ "$mode" == auto ]]; then
+    if command -v remote-viewer >/dev/null; then mode=spice-app; else mode=gtk; fi
+  fi
+  if [[ "$mode" == spice-app ]]; then
+    QARGS+=(
+      -display spice-app
+      -device virtio-serial-pci
+      -chardev spicevmc,id=vdagent,name=vdagent
+      -device virtserialport,chardev=vdagent,name=com.redhat.spice.0
+    )
+  else
+    echo "AVVISO: display $mode senza copia/incolla (sudo apt install virt-viewer per abilitarlo)" >&2
+    QARGS+=(-display "$mode")
+  fi
 }
 
 case "${1:-}" in

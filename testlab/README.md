@@ -9,14 +9,16 @@ La VM ha UEFI con Secure Boot attivo (OVMF con chiavi Microsoft, come un PC real
 Requisiti: Linux con KVM, circa 10 GB liberi per la ISO.
 
 ```
-sudo apt install qemu-system-x86 qemu-utils ovmf curl gpgv
+sudo apt install qemu-system-x86 qemu-utils ovmf curl gpgv virt-viewer
 testlab/vm.sh install            # Ubuntu Desktop 26.04 (default)
 testlab/vm.sh install 26.10      # oppure un'altra versione
 ```
 
 Lo script scarica `SHA256SUMS`, ne verifica la firma con la chiave CD Image di Ubuntu (inclusa in `testlab/keys/`, fingerprint `8439 38DF 228D 22F7 B374 2BC0 D94A A3F0 EFE2 1092` fissato nello script), scarica la ISO (riprende i download interrotti), ne verifica il checksum, crea la VM e la avvia dalla ISO.
 
-Variabili utili: `RAM=6144`, `CPUS=2`, `DISK_SIZE=40G`, `WORK=/percorso/con/spazio`.
+Con `virt-viewer` installato la VM si apre in una finestra SPICE con **copia/incolla condiviso** tra host e VM (la live di Ubuntu include già `spice-vdagent`). Senza, ripiega sulla finestra GTK senza clipboard. Il clipboard condiviso va bene per una VM di test; non usarlo per passare passphrase reali.
+
+Variabili utili: `DISPLAY_MODE=gtk` (forza la finestra GTK), `RAM=6144`, `CPUS=2`, `DISK_SIZE=40G`, `WORK=/percorso/con/spazio`.
 
 ## 2. Nella live (dentro la VM)
 
