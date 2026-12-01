@@ -4,7 +4,7 @@ hostname = "myubuntu"
 
 [partitions]
 esp_size = "512M"
-boot_size = "2G"
+boot_size = "10G"
 
 [crypt]
 boot_name = "LUKS_BOOT"
@@ -31,6 +31,7 @@ swap_size = "0"
 kernel_cmdline_extra = ""
 grub_timeout = 10
 grub_font = ""
+kdump = true
 
 [user]
 name = ""

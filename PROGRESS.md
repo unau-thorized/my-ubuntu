@@ -14,6 +14,9 @@
 - Secure Boot: shim/GRUB firmati Canonical; procedura MOK con chiavi proprie in una fase successiva
 - TRIM: `discard` in crypttab + `fstrim.timer` (non `discard` in fstab); parametro, default attivo
 - Recovery: keyslot con passphrase di recovery + backup header LUKS esportato
+- /boot 10G di default (margine per kernel vecchi)
+- kdump: parametro, default attivo come Ubuntu
+- Mount di dischi aggiuntivi (es. NTFS): fase opzionale futura, fuori dall'installer base
 - Installazione offline, solo dalla live
 - Genericità: nessun valore legato a una macchina nel codice; tutto da config o rilevato a runtime (device, naming partizioni nvme/sata, UEFI, layer squashfs, versione Ubuntu); config diversa per ogni macchina
 
@@ -30,7 +33,7 @@
 ### 2. Rilievo del sistema attuale
 - [x] `lsblk -f`, `/etc/crypttab`, `/etc/fstab`, config GRUB, header `luksDump`
 - [x] schema `example.toml`
-- [ ] chiarire: GRUB_ENABLE_CRYPTODISK (grub.d?), conf-hook initramfs, p2 da 10M, p4/WINDOWSDATA
+- [x] chiarito: CRYPTODISK in grub.d/local.cfg, KEYFILE_PATTERN=/etc/luks/*.keyfile, UMASK=0077, p2 = bios_grub inutile, WINDOWSDATA su altro disco (fase opzionale futura)
 
 ### 3. runner (subprocess, dry-run, log)
 ### 4. preflight
