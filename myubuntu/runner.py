@@ -24,7 +24,7 @@ class Runner:
         line = f"{datetime.datetime.now().isoformat(timespec='seconds')} {msg}"
         print(line)
         if self.log_path:
-            with open(self.log_path, "a") as f:
+            with open(self.log_path, "a", encoding="utf-8") as f:
                 f.write(line + "\n")
 
     def write(self, path, content, *, mode=0o644, secret=False):
