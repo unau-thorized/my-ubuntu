@@ -74,18 +74,31 @@ fetch_iso() {
   curl -fsSL -o "$dir/SHA256SUMS.gpg" "$base/SHA256SUMS.gpg"
   verify_signature "$dir/SHA256SUMS.gpg" "$dir/SHA256SUMS"
 
-  local name
-  name=$(grep -oE 'ubuntu-[0-9.]+-desktop-amd64\.iso' "$dir/SHA256SUMS" | head -1)
-  [[ -n "$name" ]] || die "nessuna ISO desktop amd64 in $base/SHA256SUMS"
+  local name candidates c
+  candidates=$(grep -oE 'ubuntu-[0-9.]+-desktop-amd64\.iso' "$dir/SHA256SUMS" | sort -uV)
+  [[ -n "$candidates" ]] || die "nessuna ISO desktop amd64 in $base/SHA256SUMS"
+  name=$(tail -1 <<<"$candidates")
+  for c in $candidates; do
+    if [[ -f "$dir/$c" ]]; then name="$c"; fi
+  done
 
-  if ! (cd "$dir" && grep -E "[ *]$name\$" SHA256SUMS | sha256sum -c --status 2>/dev/null); then
+  if ! iso_ok "$dir" "$name"; then
     echo "scarico $name ..." >&2
     curl -fL -C - --progress-bar -o "$dir/$name" "$base/$name"
-    (cd "$dir" && grep -E "[ *]$name\$" SHA256SUMS | sha256sum -c --status) \
-      || { rm -f "$dir/$name"; die "checksum della ISO non valido, file rimosso"; }
+    iso_ok "$dir" "$name" || { rm -f "$dir/$name"; die "checksum della ISO non valido, file rimosso"; }
   fi
-  echo "ISO verificata: $dir/$name" >&2
-  echo "$dir/$name"
+  ISO_PATH="$dir/$name"
+  echo "ISO verificata: $ISO_PATH" >&2
+}
+
+iso_ok() {
+  local expected actual
+  [[ -f "$1/$2" ]] || return 1
+  expected=$(awk -v n="$2" '{f=$2; sub(/^\*/, "", f)} f == n {print $1}' "$1/SHA256SUMS")
+  [[ -n "$expected" ]] || return 1
+  echo "verifica checksum di $2 ..." >&2
+  actual=$(sha256sum "$1/$2" | awk '{print $1}')
+  [[ "$actual" == "$expected" ]]
 }
 
 prepare_vm() {
@@ -111,11 +124,11 @@ qemu_args() {
 case "${1:-}" in
   install)
     check_host
-    iso=$(fetch_iso "${2:-$DEFAULT_VERSION}")
+    fetch_iso "${2:-$DEFAULT_VERSION}" >/dev/null
     prepare_vm
     qemu_args
     QARGS+=(
-      -drive file="$iso",media=cdrom,readonly=on
+      -drive file="$ISO_PATH",media=cdrom,readonly=on
       -virtfs local,path="$REPO",mount_tag=myubuntu,security_model=none,readonly=on
       -boot order=d
     )
