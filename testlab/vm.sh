@@ -26,7 +26,7 @@ DISK_SIZE="${DISK_SIZE:-30G}"
 DISPLAY_MODE="${DISPLAY_MODE:-gtk}"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.secboot.fd}"
 OVMF_VARS_TEMPLATE="${OVMF_VARS_TEMPLATE:-/usr/share/OVMF/OVMF_VARS_4M.ms.fd}"
-CDIMAGE_KEYRING="${CDIMAGE_KEYRING:-/etc/apt/trusted.gpg.d/ubuntu-keyring-2012-cdimage.gpg}"
+CDIMAGE_FPRS="${CDIMAGE_FPRS:-843938DF228D22F7B3742BC0D94AA3F0EFE21092}"
 MIN_FREE_GB=10
 
 DISK="$WORK/disk.qcow2"
@@ -46,10 +46,25 @@ check_host() {
   [[ -f "$OVMF_CODE" && -f "$OVMF_VARS_TEMPLATE" ]] || die "OVMF non trovato (sudo apt install ovmf)"
 }
 
+verify_signature() {
+  local keyrings=() k status fpr
+  for k in "$HERE"/keys/*.gpg /usr/share/keyrings/ubuntu-*.gpg /etc/apt/trusted.gpg.d/ubuntu-*.gpg; do
+    [[ -f "$k" && "$k" != *removed* ]] && keyrings+=(--keyring "$k")
+  done
+  status=$(gpgv --status-fd 1 "${keyrings[@]}" "$1" "$2" 2>/dev/null) || die "firma di $(basename "$2") non valida"
+  fpr=$(awk '$2 == "VALIDSIG" {print $3}' <<<"$status" | head -1)
+  for k in $CDIMAGE_FPRS; do
+    if [[ "$fpr" == "$k" ]]; then
+      echo "firma di $(basename "$2") verificata (chiave $fpr)" >&2
+      return 0
+    fi
+  done
+  die "firma valida ma da una chiave non attesa: ${fpr:-nessuna}"
+}
+
 fetch_iso() {
   local version="$1" base="https://releases.ubuntu.com/$1" dir="$WORK/iso-$1"
   need curl gpgv sha256sum
-  [[ -f "$CDIMAGE_KEYRING" ]] || die "keyring $CDIMAGE_KEYRING non trovato (pacchetto ubuntu-keyring)"
   mkdir -p "$dir"
   local free_gb
   free_gb=$(df -BG --output=avail "$dir" | tail -1 | tr -dc 0-9)
@@ -57,9 +72,7 @@ fetch_iso() {
 
   curl -fsSL -o "$dir/SHA256SUMS" "$base/SHA256SUMS"
   curl -fsSL -o "$dir/SHA256SUMS.gpg" "$base/SHA256SUMS.gpg"
-  gpgv --keyring "$CDIMAGE_KEYRING" "$dir/SHA256SUMS.gpg" "$dir/SHA256SUMS" 2>/dev/null \
-    || die "firma di SHA256SUMS non valida"
-  echo "firma di SHA256SUMS verificata" >&2
+  verify_signature "$dir/SHA256SUMS.gpg" "$dir/SHA256SUMS"
 
   local name
   name=$(grep -oE 'ubuntu-[0-9.]+-desktop-amd64\.iso' "$dir/SHA256SUMS" | head -1)

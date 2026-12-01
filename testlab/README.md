@@ -14,7 +14,7 @@ testlab/vm.sh install            # Ubuntu Desktop 26.04 (default)
 testlab/vm.sh install 26.10      # oppure un'altra versione
 ```
 
-Lo script scarica `SHA256SUMS`, ne verifica la firma con la chiave CD Image di Ubuntu, scarica la ISO (riprende i download interrotti), ne verifica il checksum, crea la VM e la avvia dalla ISO.
+Lo script scarica `SHA256SUMS`, ne verifica la firma con la chiave CD Image di Ubuntu (inclusa in `testlab/keys/`, fingerprint `8439 38DF 228D 22F7 B374 2BC0 D94A A3F0 EFE2 1092` fissato nello script), scarica la ISO (riprende i download interrotti), ne verifica il checksum, crea la VM e la avvia dalla ISO.
 
 Variabili utili: `RAM=6144`, `CPUS=2`, `DISK_SIZE=40G`, `WORK=/percorso/con/spazio`.
 
