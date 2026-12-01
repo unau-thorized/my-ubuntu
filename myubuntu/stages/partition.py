@@ -1,2 +1,2 @@
-def run(cfg, *, dry_run=False):
-    print("[partition] not implemented")
+def run(ctx):
+    ctx.runner.log("[partition] not implemented")

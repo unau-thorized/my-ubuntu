@@ -36,6 +36,12 @@
 - [x] chiarito: CRYPTODISK in grub.d/local.cfg, KEYFILE_PATTERN=/etc/luks/*.keyfile, UMASK=0077, p2 = bios_grub inutile, WINDOWSDATA su altro disco (fase opzionale futura)
 
 ### 3. runner (subprocess, dry-run, log)
+- [x] `Runner.run(cmd, input, secret, check, readonly)`: solo liste, niente shell
+- [x] dry-run (i comandi `readonly` vengono eseguiti comunque)
+- [x] log con timestamp, file 0600 in /tmp; `secret` oscura stdin/stdout/stderr anche nelle eccezioni
+- [x] `Context(cfg, runner)` passato alle fasi
+- [x] test unitari (`python3 -m unittest`)
+- [ ] copia del log in /target/var/log a fine installazione (fase cleanup)
 ### 4. preflight
 ### 5. partition
 ### 6. crypt

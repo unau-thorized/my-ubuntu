@@ -1,2 +1,2 @@
-def run(cfg, *, dry_run=False):
-    print("[fmt] not implemented")
+def run(ctx):
+    ctx.runner.log("[fmt] not implemented")

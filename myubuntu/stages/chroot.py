@@ -1,2 +1,2 @@
-def run(cfg, *, dry_run=False):
-    print("[chroot] not implemented")
+def run(ctx):
+    ctx.runner.log("[chroot] not implemented")

@@ -1,2 +1,2 @@
-def run(cfg, *, dry_run=False):
-    print("[preflight] not implemented")
+def run(ctx):
+    ctx.runner.log("[preflight] not implemented")

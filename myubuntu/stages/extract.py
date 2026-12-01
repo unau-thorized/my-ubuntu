@@ -1,2 +1,2 @@
-def run(cfg, *, dry_run=False):
-    print("[extract] not implemented")
+def run(ctx):
+    ctx.runner.log("[extract] not implemented")
