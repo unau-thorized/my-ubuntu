@@ -97,6 +97,8 @@ class DryRunPlanTest(unittest.TestCase):
         self.assertIn("rd.luks.key=<UUID:nvme0n1p3>=/etc/luks/boot_os.keyfile", text)
         self.assertIn("rd.luks.options=<UUID:nvme0n1p3>=discard", text)
         self.assertIn("systemd-cryptsetup", text)
+        self.assertIn('hostonly="no"', text)
+        self.assertIn("rd.luks.crypttab=no", text)
         self.assertIn("dracut --force '/boot/initrd.img-<kver>' '<kver>'", text)
         self.assertIn("grub-install", text)
         self.assertIn("--uefi-secure-boot", text)

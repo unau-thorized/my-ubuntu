@@ -220,6 +220,8 @@ def configure_initramfs(ctx):
     if initrd_generator(ctx) == "dracut":
         ctx.runner.run(["mkdir", "-p", ctx.tpath("/etc/dracut.conf.d")])
         ctx.runner.write(ctx.tpath("/etc/dracut.conf.d/90-myubuntu.conf"), (
+            'hostonly="no"\n'
+            'hostonly_cmdline="no"\n'
             'add_dracutmodules+=" crypt "\n'
             f'install_items+=" {kf} "\n'
         ))
@@ -231,7 +233,7 @@ def configure_initramfs(ctx):
 def luks_cmdline(ctx):
     c = ctx.cfg["crypt"]
     u = system.uuid(ctx, system.layout(ctx)["root"])
-    args = [f"rd.luks.name={u}={c['root_name']}", f"rd.luks.key={u}={c['keyfile_path']}"]
+    args = [f"rd.luks.name={u}={c['root_name']}", f"rd.luks.key={u}={c['keyfile_path']}", "rd.luks.crypttab=no"]
     if c["discard"]:
         args.append(f"rd.luks.options={u}=discard")
     return " ".join(args)
@@ -293,10 +295,15 @@ def create_user(ctx):
     r = system.chroot(ctx, "getent", "group", check=False, readonly=True)
     existing = {l.split(":")[0] for l in r.stdout.splitlines()}
     groups = [g for g in u["groups"] if ctx.dry_run or g in existing]
-    cmd = ["useradd", "-m", "-s", "/bin/bash", "-c", u["full_name"] or u["name"]]
-    if groups:
-        cmd += ["-G", ",".join(groups)]
-    system.chroot(ctx, *cmd, u["name"])
+    exists = not ctx.dry_run and system.chroot(ctx, "getent", "passwd", u["name"],
+                                                check=False, readonly=True).returncode == 0
+    if exists:
+        ctx.runner.log(f"utente {u['name']} già presente, aggiorno solo la password")
+    else:
+        cmd = ["useradd", "-m", "-s", "/bin/bash", "-c", u["full_name"] or u["name"]]
+        if groups:
+            cmd += ["-G", ",".join(groups)]
+        system.chroot(ctx, *cmd, u["name"])
     system.chroot(ctx, "chpasswd", input=f"{u['name']}:{ctx.secret('user')}", secret=True)
 
 
@@ -334,6 +341,8 @@ def verify(ctx):
             raise InstallError(f"{initrd} è leggibile da altri utenti")
         if gen == "dracut":
             listing = system.chroot(ctx, "lsinitrd", f"/boot/initrd.img-{ver}", readonly=True).stdout
+            if "rd.luks.uuid" in listing:
+                raise InstallError(f"l'initramfs {ver} contiene rd.luks.uuid generati da dracut (hostonly)")
             needed = [kf.lstrip("/"), "systemd-cryptsetup"]
         else:
             listing = system.chroot(ctx, "lsinitramfs", f"/boot/initrd.img-{ver}", readonly=True).stdout

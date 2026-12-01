@@ -95,7 +95,10 @@
   - [x] fix: output e log in UTF-8
   - [x] giro 3: apt con `cdrom.sources` della ISO OK; `cryptsetup-initramfs` non esiste nella pool: dalla 26.04 il generatore initramfs di default è dracut (con systemd)
   - [x] fix: `packages.initrd = auto|dracut|initramfs-tools`; con dracut: `systemd-cryptsetup`, `/etc/dracut.conf.d/90-myubuntu.conf` (modulo crypt + keyfile), `rd.luks.name/key/options` sulla cmdline via grub.d, verifica con lsinitrd; initramfs-tools resta per le versioni precedenti
-  - [ ] giro 4
+  - [x] giro 4: installazione completata; al boot GRUB sblocca /boot e carica il kernel, ma l'initrd resta in attesa di LUKS_ROOT e LUKS_BOOT
+  - [x] causa: dracut in modalità hostonly ha incorporato `rd.luks.uuid` per entrambi i volumi (anche /boot) in conflitto con i nostri `rd.luks.name/key`
+  - [x] fix: `hostonly="no"`, `hostonly_cmdline="no"`, `rd.luks.crypttab=no`: l'initrd apre solo root col keyfile, /boot lo apre systemd dopo; verifica che l'initrd non contenga `rd.luks.uuid`; creazione utente idempotente
+  - [ ] giro 5: ripresa con `--stage chroot` + `--stage cleanup` dalla live, poi boot
 
 ### Prossime fasi (future)
 - [ ] chiavi Secure Boot proprie (MOK) e GRUB con config firmata
