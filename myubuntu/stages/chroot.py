@@ -69,15 +69,36 @@ def installed(ctx, pkg):
     return r.stdout.strip() == "install ok installed"
 
 
+def cdrom_keyring(ctx, dists):
+    if ctx.dry_run:
+        return "<keyring>"
+    release, sig = os.path.join(dists, "Release"), os.path.join(dists, "Release.gpg")
+    if not (os.path.exists(release) and os.path.exists(sig)):
+        raise InstallError(f"Release o Release.gpg mancanti in {dists}")
+    candidates = sorted(glob.glob(ctx.tpath("/usr/share/keyrings/*.gpg"))) + \
+        sorted(glob.glob(ctx.tpath("/etc/apt/trusted.gpg.d/*.gpg")))
+    for kr in candidates:
+        if "removed" in os.path.basename(kr):
+            continue
+        r = ctx.runner.run(["gpgv", "--keyring", kr, sig, release], check=False, readonly=True)
+        if r.returncode == 0:
+            inside = "/" + os.path.relpath(kr, ctx.target)
+            ctx.runner.log(f"repository della ISO firmato da una chiave in {inside}")
+            return inside
+    raise InstallError("nessun keyring del sistema installato verifica la firma del repository della ISO")
+
+
 def setup_cdrom_repo(ctx):
     r = ctx.runner
     cdrom = os.path.dirname(ctx.cfg["source"]["casper_dir"].rstrip("/"))
     codename = os_release(ctx).get("VERSION_CODENAME", "<codename>")
     if not ctx.dry_run and not os.path.isdir(os.path.join(cdrom, "dists", codename)):
         raise InstallError(f"repository offline non trovato: {cdrom}/dists/{codename}")
+    keyring = cdrom_keyring(ctx, os.path.join(cdrom, "dists", codename))
     r.run(["mkdir", "-p", ctx.tpath(CDROM_MP)])
     r.run(["mount", "--bind", "-o", "ro", cdrom, ctx.tpath(CDROM_MP)])
-    r.write(ctx.tpath(APT_LIST), f"deb [check-date=no] file:{CDROM_MP} {codename} main restricted\n")
+    r.write(ctx.tpath(APT_LIST),
+            f"deb [check-date=no signed-by={keyring}] file:{CDROM_MP} {codename} main restricted\n")
     r.write(ctx.tpath("/usr/sbin/policy-rc.d"), "#!/bin/sh\nexit 101\n", mode=0o755)
     system.chroot(ctx, "apt-get", *APT_OPTS, "update")
 

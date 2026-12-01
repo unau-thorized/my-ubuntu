@@ -83,7 +83,11 @@
 ### 11. test end-to-end in QEMU
 - [x] `testlab/vm.sh`: download ISO con verifica firma (gpgv, chiave CD Image Ubuntu) e checksum, VM QEMU con OVMF Secure Boot, NVMe 30 GB, repo via 9p
 - [x] `testlab/vm.toml` (requisiti ridotti per la VM) e `testlab/README.md` con istruzioni per la live
+- [x] `Makefile`: createTestlabVM, openTestlabVM, destroyTestlabVM, purgeTestlab, test
 - [ ] esecuzione da parte di Marco su ISO reale
+  - [x] giro 1 (26.04): preflight, partition, crypt, fmt, extract OK; chroot fallito su `apt-get update` (NO_PUBKEY 1BC4DB0A475955C8: chiave non in trusted.gpg.d del target)
+  - [x] fix: il keyring che verifica `Release.gpg` della ISO viene cercato tra quelli del sistema installato e passato con `signed-by`
+  - [ ] giro 2
 
 ### Prossime fasi (future)
 - [ ] chiavi Secure Boot proprie (MOK) e GRUB con config firmata

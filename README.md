@@ -99,7 +99,7 @@ La cartella [`testlab/`](testlab/README.md) contiene lo script che scarica e ver
 ## Test unitari
 
 ```
-python3 -m unittest
+make test
 ```
 
 ## Stato

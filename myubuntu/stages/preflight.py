@@ -7,7 +7,7 @@ from myubuntu.config import parse_size
 from myubuntu.context import InstallError
 
 TOOLS = [
-    "lsblk", "blkid", "wipefs", "sfdisk", "partx", "findmnt", "blockdev", "udevadm", "cryptsetup",
+    "lsblk", "blkid", "wipefs", "sfdisk", "partx", "findmnt", "blockdev", "udevadm", "cryptsetup", "gpgv",
     "mkfs.vfat", "mkfs.ext4", "mount", "umount", "rsync", "chroot", "fallocate", "mkswap",
 ]
 

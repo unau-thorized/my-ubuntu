@@ -10,8 +10,8 @@ Requisiti: Linux con KVM, circa 10 GB liberi per la ISO.
 
 ```
 sudo apt install qemu-system-x86 qemu-utils ovmf curl gpgv virt-viewer
-testlab/vm.sh install            # Ubuntu Desktop 26.04 (default)
-testlab/vm.sh install 26.10      # oppure un'altra versione
+make createTestlabVM                  # Ubuntu Desktop 26.04 (default)
+make createTestlabVM VERSION=26.10    # oppure un'altra versione
 ```
 
 Lo script scarica `SHA256SUMS`, ne verifica la firma con la chiave CD Image di Ubuntu (inclusa in `testlab/keys/`, fingerprint `8439 38DF 228D 22F7 B374 2BC0 D94A A3F0 EFE2 1092` fissato nello script), scarica la ISO (riprende i download interrotti), ne verifica il checksum, crea la VM e la avvia dalla ISO.
@@ -63,12 +63,23 @@ Il disco da confermare è `/dev/nvme0n1`. Alla fine annota la chiave di recovery
 ls /tmp/myubuntu-*.log
 ```
 
+### Riprendere dopo un errore
+
+Se una fase si ferma, i volumi restano aperti e montati. Dopo aver aggiornato il codice si riparte dalla fase fallita e si prosegue con le successive, per esempio:
+
+```
+sudo python3 -B myubuntu.py --config testlab/vm.toml --stage chroot
+sudo python3 -B myubuntu.py --config testlab/vm.toml --stage cleanup
+```
+
+Per ricominciare da zero: `--stage cleanup`, poi l'installazione completa.
+
 ## 3. Primo avvio del sistema installato
 
 Spegni la VM, poi sull'host:
 
 ```
-testlab/vm.sh boot
+make openTestlabVM
 ```
 
 Cosa verificare:
@@ -92,6 +103,8 @@ Cosa verificare:
 ## Ripartire da zero
 
 ```
-testlab/vm.sh reset    # nuovo disco e NVRAM, la ISO resta
-testlab/vm.sh clean    # cancella anche la ISO
+make destroyTestlabVM   # cancella disco e NVRAM, la ISO resta
+make purgeTestlab       # cancella anche la ISO
 ```
+
+I target `make` chiamano `testlab/vm.sh`, utilizzabile anche direttamente.
