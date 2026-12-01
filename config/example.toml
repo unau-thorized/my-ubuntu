@@ -3,15 +3,38 @@ disk = ""
 hostname = "myubuntu"
 
 [partitions]
-esp_size = "1G"
+esp_size = "512M"
 boot_size = "2G"
 
 [crypt]
-boot_name = "cryptboot"
-root_name = "cryptroot"
+boot_name = "LUKS_BOOT"
+root_name = "LUKS_ROOT"
+boot_luks_version = 1
+boot_hash = "sha256"
+root_luks_version = 2
+root_pbkdf = "argon2id"
+root_pbkdf_memory_kib = 1048576
+root_pbkdf_time_ms = 5000
+cipher = "aes-xts-plain64"
+key_size = 512
+sector_size = 4096
+keyfile_path = "/etc/luks/boot_os.keyfile"
+discard = true
+recovery_keyslot = true
+header_backup_dir = ""
+
+[filesystem]
+root_fstype = "ext4"
+swap_size = "0"
+
+[boot]
+kernel_cmdline_extra = ""
+grub_timeout = 10
+grub_font = ""
 
 [user]
 name = ""
+full_name = ""
 locale = "it_IT.UTF-8"
 keyboard = "it"
 timezone = "Europe/Rome"
