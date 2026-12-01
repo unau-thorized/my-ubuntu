@@ -1,7 +1,10 @@
+import glob
 import os
 import shutil
+import time
 
 from myubuntu import system
+from myubuntu.context import InstallError
 
 
 def backup_headers(ctx):
@@ -34,6 +37,23 @@ def copy_log(ctx):
     os.chmod(dst, 0o600)
 
 
+def close_volume(ctx, name, attempts=5):
+    r = ctx.runner
+    r.run(["udevadm", "settle"], check=False)
+    for i in range(attempts):
+        if r.run(["cryptsetup", "close", name], check=False).returncode == 0 or ctx.dry_run:
+            return
+        time.sleep(1)
+    dev = f"/dev/mapper/{name}"
+    r.log(f"AVVISO: {dev} ancora in uso, diagnostica:")
+    r.run(["dmsetup", "info", name], check=False, readonly=True)
+    r.run(["findmnt", "-S", dev], check=False, readonly=True)
+    r.run(["fuser", "-vm", dev], check=False, readonly=True)
+    r.run(["grep", "-l", name, *glob.glob("/proc/[0-9]*/mountinfo")], check=False, readonly=True)
+    r.run(["cryptsetup", "close", "--deferred", name])
+    r.log(f"AVVISO: {name} verrà chiuso appena libero (deferred). Il disco è comunque coerente dopo sync.")
+
+
 def run(ctx):
     r = ctx.runner
     c = ctx.cfg["crypt"]
@@ -42,9 +62,11 @@ def run(ctx):
     copy_log(ctx)
     if ctx.dry_run or system.is_mounted(ctx.target):
         r.run(["umount", "-R", ctx.target])
+    if not ctx.dry_run and system.is_mounted(ctx.target):
+        raise InstallError(f"{ctx.target} risulta ancora montato dopo umount -R")
     for name in (c["root_name"], c["boot_name"]):
         if ctx.dry_run or os.path.exists(f"/dev/mapper/{name}"):
-            r.run(["cryptsetup", "close", name])
+            close_volume(ctx, name)
     r.run(["sync"])
     if os.path.isdir("/run/myubuntu") and not ctx.dry_run:
         shutil.rmtree("/run/myubuntu", ignore_errors=True)

@@ -7,11 +7,12 @@ from myubuntu.config import parse_size
 from myubuntu.context import InstallError
 from myubuntu.stages import crypt
 
-CDROM_MP = "/media/cdrom"
-APT_LIST = "/etc/apt/myubuntu-cdrom.list"
+CDROM_MP = "/cdrom"
+ISO_SOURCES = "/etc/apt/sources.list.d/cdrom.sources"
+APT_PARTS = "/etc/apt/myubuntu-sources.d"
 APT_OPTS = [
-    "-o", f"Dir::Etc::SourceList={APT_LIST}",
-    "-o", "Dir::Etc::SourceParts=/nonexistent",
+    "-o", "Dir::Etc::SourceList=/dev/null",
+    "-o", f"Dir::Etc::SourceParts={APT_PARTS}",
     "-o", "APT::Get::List-Cleanup=0",
     "-o", "Dpkg::Options::=--force-confdef",
     "-o", "Dpkg::Options::=--force-confold",
@@ -94,11 +95,17 @@ def setup_cdrom_repo(ctx):
     codename = os_release(ctx).get("VERSION_CODENAME", "<codename>")
     if not ctx.dry_run and not os.path.isdir(os.path.join(cdrom, "dists", codename)):
         raise InstallError(f"repository offline non trovato: {cdrom}/dists/{codename}")
-    keyring = cdrom_keyring(ctx, os.path.join(cdrom, "dists", codename))
+    r.run(["mkdir", "-p", ctx.tpath(APT_PARTS)])
+    if not ctx.dry_run and os.path.exists(ctx.tpath(ISO_SOURCES)):
+        r.log(f"uso {ISO_SOURCES} fornito dalla ISO")
+        with open(ctx.tpath(ISO_SOURCES)) as f:
+            r.write(ctx.tpath(f"{APT_PARTS}/cdrom.sources"), f.read())
+    else:
+        keyring = cdrom_keyring(ctx, os.path.join(cdrom, "dists", codename))
+        r.write(ctx.tpath(f"{APT_PARTS}/cdrom.list"),
+                f"deb [check-date=no signed-by={keyring}] file:{CDROM_MP} {codename} main restricted\n")
     r.run(["mkdir", "-p", ctx.tpath(CDROM_MP)])
     r.run(["mount", "--bind", "-o", "ro", cdrom, ctx.tpath(CDROM_MP)])
-    r.write(ctx.tpath(APT_LIST),
-            f"deb [check-date=no signed-by={keyring}] file:{CDROM_MP} {codename} main restricted\n")
     r.write(ctx.tpath("/usr/sbin/policy-rc.d"), "#!/bin/sh\nexit 101\n", mode=0o755)
     system.chroot(ctx, "apt-get", *APT_OPTS, "update")
 
@@ -106,13 +113,15 @@ def setup_cdrom_repo(ctx):
 def teardown_cdrom_repo(ctx):
     r = ctx.runner
     system.chroot(ctx, "apt-get", "clean", check=False)
-    for p in (APT_LIST, "/usr/sbin/policy-rc.d"):
-        if ctx.dry_run or os.path.exists(ctx.tpath(p)):
-            r.run(["rm", "-f", ctx.tpath(p)])
-    for lst in glob.glob(ctx.tpath("/var/lib/apt/lists/_media_cdrom_*")):
+    r.run(["rm", "-rf", ctx.tpath(APT_PARTS)])
+    if ctx.dry_run or os.path.exists(ctx.tpath("/usr/sbin/policy-rc.d")):
+        r.run(["rm", "-f", ctx.tpath("/usr/sbin/policy-rc.d")])
+    for lst in glob.glob(ctx.tpath("/var/lib/apt/lists/_cdrom_*")):
         r.run(["rm", "-f", lst])
-    r.run(["umount", ctx.tpath(CDROM_MP)], check=False)
-    r.run(["rmdir", ctx.tpath(CDROM_MP)], check=False)
+    if ctx.dry_run or system.is_mounted(ctx.tpath(CDROM_MP)):
+        r.run(["umount", ctx.tpath(CDROM_MP)])
+    if ctx.dry_run or os.path.isdir(ctx.tpath(CDROM_MP)):
+        r.run(["rmdir", ctx.tpath(CDROM_MP)], check=False)
 
 
 def install_packages(ctx):
@@ -215,6 +224,8 @@ def configure_system(ctx):
         "ff02::1 ip6-allnodes\n"
         "ff02::2 ip6-allrouters\n"
     ))
+    if ctx.dry_run or os.path.exists(ctx.tpath(ISO_SOURCES)):
+        r.run(["rm", "-f", ctx.tpath(ISO_SOURCES)])
     r.write(ctx.tpath("/etc/machine-id"), "", mode=0o444)
     dbus_id = ctx.tpath("/var/lib/dbus/machine-id")
     if ctx.dry_run or (os.path.isfile(dbus_id) and not os.path.islink(dbus_id)):

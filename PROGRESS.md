@@ -87,7 +87,10 @@
 - [ ] esecuzione da parte di Marco su ISO reale
   - [x] giro 1 (26.04): preflight, partition, crypt, fmt, extract OK; chroot fallito su `apt-get update` (NO_PUBKEY 1BC4DB0A475955C8: chiave non in trusted.gpg.d del target)
   - [x] fix: il keyring che verifica `Release.gpg` della ISO viene cercato tra quelli del sistema installato e passato con `signed-by`
-  - [ ] giro 2
+  - [x] giro 2: la chiave che firma la pool della ISO 26.04 (EDDSA 6501BC17…475955C8) non è in nessun keyring del target; `cleanup`: LUKS_ROOT "still in use" dopo umount -R
+  - [x] fix: dalla 26.04 la ISO porta `/etc/apt/sources.list.d/cdrom.sources` nello squashfs (come fa subiquity lo usiamo per apt, montando la ISO su /target/cdrom, poi lo rimuoviamo dal sistema installato); per ISO vecchie resta la ricerca del keyring con signed-by
+  - [x] fix: close con retry, diagnostica (dmsetup, findmnt, fuser, mountinfo di altri processi) e `--deferred` come ultima risorsa
+  - [ ] giro 3
 
 ### Prossime fasi (future)
 - [ ] chiavi Secure Boot proprie (MOK) e GRUB con config firmata
