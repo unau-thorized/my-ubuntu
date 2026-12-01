@@ -28,24 +28,24 @@ La tastiera della live è US: per l'italiano esegui prima
 gsettings set org.gnome.desktop.input-sources sources "[('xkb','it')]"
 ```
 
-### Opzione A — dalla tua copia locale (consigliata mentre sviluppi)
-
-La cartella della repo sull'host è condivisa in sola lettura con la VM:
-
-```
-sudo mkdir -p /mnt/myubuntu
-sudo mount -t 9p -o trans=virtio,ro myubuntu /mnt/myubuntu
-cd /mnt/myubuntu
-```
-
-### Opzione B — da GitHub (prova la versione pubblicata)
-
-Funziona solo se la repo è pubblica:
+### Scarica il progetto da GitHub
 
 ```
 cd ~
 wget -qO- https://github.com/unau-thorized/my-ubuntu/archive/refs/heads/main.tar.gz | tar xz
 cd my-ubuntu-main
+```
+
+Per provare un commit preciso al posto dell'ultimo, sostituisci `refs/heads/main` con l'hash del commit; la cartella si chiamerà `my-ubuntu-<hash>`.
+
+### In alternativa: la tua copia locale
+
+Utile per provare modifiche non ancora pubblicate. La cartella della repo sull'host è condivisa in sola lettura con la VM:
+
+```
+sudo mkdir -p /mnt/myubuntu
+sudo mount -t 9p -o trans=virtio,ro myubuntu /mnt/myubuntu
+cd /mnt/myubuntu
 ```
 
 ### Lancio

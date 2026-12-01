@@ -43,7 +43,12 @@ Keyslot (uguali su p2 e p3): 0 = passphrase, 1 = recovery, 2 = keyfile `/etc/luk
 
 ## Uso
 
-1. Avvia la live, apri un terminale e copia la repo (chiavetta, `git clone`, ecc.)
+1. Avvia la live (serve la rete solo per questo passo), apri un terminale e scarica il progetto:
+   ```
+   wget -qO- https://github.com/unau-thorized/my-ubuntu/archive/refs/heads/main.tar.gz | tar xz
+   cd my-ubuntu-main
+   ```
+   Senza rete: copia la cartella da una chiavetta.
 2. Crea la tua config partendo dall'esempio (le chiavi omesse prendono il default):
    ```
    cp config/example.toml config/miopc.toml
