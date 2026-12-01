@@ -1,11 +1,14 @@
 import argparse
 import datetime
+import os
 import sys
 
 from myubuntu import config
 from myubuntu.context import Context, InstallError
 from myubuntu.runner import CommandError, Runner
 from myubuntu.stages import STAGES, preflight
+
+NS_ENV = "MYUBUNTU_PRIVATE_NS"
 
 
 def parse_args(argv=None):
@@ -27,6 +30,10 @@ def main(argv=None):
     except (OSError, config.ConfigError) as e:
         print(f"ERRORE config: {e}", file=sys.stderr)
         return 2
+    if not args.dry_run and os.geteuid() == 0 and os.environ.get(NS_ENV) != "1":
+        os.environ[NS_ENV] = "1"
+        os.execvp("unshare", ["unshare", "--mount", "--propagation", "private",
+                              sys.executable, "-B", os.path.abspath(sys.argv[0]), *sys.argv[1:]])
     runner = Runner(dry_run=args.dry_run, log_path=args.log)
     ctx = Context(cfg, runner, interactive=sys.stdin.isatty())
     stages = [(n, s) for n, s in STAGES if not args.stage or n == args.stage]

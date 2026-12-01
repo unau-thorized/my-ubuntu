@@ -64,7 +64,7 @@ Keyslot (uguali su p2 e p3): 0 = passphrase, 1 = recovery, 2 = keyfile `/etc/luk
    ```
 5. Riavvia. GRUB chiede la passphrase (tastiera **US**), poi il sistema parte senza altre richieste.
 
-Una singola fase si lancia con `--stage <nome>`. Se un'installazione si interrompe, `--stage cleanup` smonta tutto e chiude i volumi.
+Una singola fase si lancia con `--stage <nome>`: se serve, `/target` viene rimontato e i volumi riaperti automaticamente. Se un'installazione si interrompe, `--stage cleanup` chiude i volumi. I mount avvengono in un mount namespace privato, così non restano agganciati ad altri processi della live.
 
 Il log va in `/tmp/myubuntu-<data>.log` (permessi 0600) e a fine installazione viene copiato in `/var/log/myubuntu-install.log` del sistema installato. Passphrase e password non vengono mai scritte nel log.
 

@@ -5,7 +5,7 @@ import re
 from myubuntu import system
 from myubuntu.config import parse_size
 from myubuntu.context import InstallError
-from myubuntu.stages import crypt
+from myubuntu.stages import crypt, fmt
 
 CDROM_MP = "/cdrom"
 ISO_SOURCES = "/etc/apt/sources.list.d/cdrom.sources"
@@ -298,8 +298,7 @@ def verify(ctx):
 
 
 def run(ctx):
-    if not ctx.dry_run and not system.is_mounted(ctx.target):
-        raise InstallError(f"{ctx.target} non è montato")
+    fmt.ensure_mounted(ctx)
     mount_api(ctx)
     write_keyfile(ctx)
     write_tables(ctx)

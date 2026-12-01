@@ -1,6 +1,6 @@
 import os
 
-from myubuntu import system
+from myubuntu.stages import fmt
 from myubuntu.context import InstallError
 
 CHAINS = {
@@ -35,8 +35,7 @@ def run(ctx):
     else:
         layers = select_layers(src["casper_dir"], src["variant"], lang, src["language_layers"])
     r.log("layer (dal basso verso l'alto): " + ", ".join(os.path.basename(l) for l in layers))
-    if not ctx.dry_run and not system.is_mounted(ctx.target):
-        raise InstallError(f"{ctx.target} non è montato (eseguire prima la fase fmt)")
+    fmt.ensure_mounted(ctx)
 
     work = os.path.join(ctx.runtime_dir(), "extract")
     mounts = []

@@ -90,6 +90,9 @@
   - [x] giro 2: la chiave che firma la pool della ISO 26.04 (EDDSA 6501BC17…475955C8) non è in nessun keyring del target; `cleanup`: LUKS_ROOT "still in use" dopo umount -R
   - [x] fix: dalla 26.04 la ISO porta `/etc/apt/sources.list.d/cdrom.sources` nello squashfs (come fa subiquity lo usiamo per apt, montando la ISO su /target/cdrom, poi lo rimuoviamo dal sistema installato); per ISO vecchie resta la ricerca del keyring con signed-by
   - [x] fix: close con retry, diagnostica (dmsetup, findmnt, fuser, mountinfo di altri processi) e `--deferred` come ultima risorsa
+  - [x] diagnostica giro 2: nessun processo usa LUKS_ROOT (fuser vuoto) ma il mount resta nel mountinfo di ~10 processi → copie in altri mount namespace
+  - [x] fix: il programma si ri-esegue sotto `unshare --mount --propagation private`; le fasi successive rimontano /target (e riaprono i volumi) da sole
+  - [x] fix: output e log in UTF-8
   - [ ] giro 3
 
 ### Prossime fasi (future)

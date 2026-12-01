@@ -65,7 +65,7 @@ ls /tmp/myubuntu-*.log
 
 ### Riprendere dopo un errore
 
-Se una fase si ferma, i volumi restano aperti e montati. Dopo aver aggiornato il codice si riparte dalla fase fallita e si prosegue con le successive, per esempio:
+Il programma lavora in un mount namespace privato: i suoi mount spariscono quando termina e non restano agganciati ad altri processi della live. Se una fase si ferma, i volumi LUKS restano aperti; ripartendo da una fase successiva il programma rimonta `/target` da solo (e se i volumi sono chiusi, per esempio dopo un riavvio della live, li riapre chiedendo la passphrase). Dopo aver aggiornato il codice si riparte dalla fase fallita e si prosegue con le successive, per esempio:
 
 ```
 sudo python3 -B myubuntu.py --config testlab/vm.toml --stage chroot
