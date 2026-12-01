@@ -1,16 +1,11 @@
 import argparse
 import datetime
-import tomllib
-from dataclasses import dataclass
+import sys
 
+from myubuntu import config
+from myubuntu.context import Context, InstallError
 from myubuntu.runner import CommandError, Runner
-from myubuntu.stages import STAGES
-
-
-@dataclass
-class Context:
-    cfg: dict
-    runner: Runner
+from myubuntu.stages import STAGES, preflight
 
 
 def parse_args(argv=None):
@@ -24,16 +19,26 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
-    with open(args.config, "rb") as f:
-        cfg = tomllib.load(f)
-    ctx = Context(cfg, Runner(dry_run=args.dry_run, log_path=args.log))
     try:
-        for name, stage in STAGES:
-            if args.stage and name != args.stage:
-                continue
-            ctx.runner.log(f"=== {name} ===")
+        cfg = config.load(args.config)
+    except (OSError, config.ConfigError) as e:
+        print(f"ERRORE config: {e}", file=sys.stderr)
+        return 2
+    runner = Runner(dry_run=args.dry_run, log_path=args.log)
+    ctx = Context(cfg, runner, interactive=sys.stdin.isatty())
+    stages = [(n, s) for n, s in STAGES if not args.stage or n == args.stage]
+    try:
+        if args.stage and args.stage != "preflight":
+            preflight.accept_disclaimer(ctx)
+        for name, stage in stages:
+            runner.log(f"=== {name} ===")
             stage.run(ctx)
-    except CommandError as e:
-        ctx.runner.log(f"ERRORE: {e}")
+    except (CommandError, InstallError) as e:
+        runner.log(f"ERRORE: {e}")
+        runner.log(f"log completo: {args.log}")
         return 1
+    except KeyboardInterrupt:
+        runner.log("interrotto dall'utente")
+        return 130
+    runner.log(f"completato. Log: {args.log}")
     return 0

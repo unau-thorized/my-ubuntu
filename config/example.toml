@@ -1,25 +1,39 @@
 [target]
 disk = ""
 hostname = "myubuntu"
+mountpoint = "/target"
+
+[requirements]
+min_ram_gib = 7.0
+min_disk_gb = 120
+require_nvme = true
+require_secure_boot = false
+
+[source]
+casper_dir = "/cdrom/casper"
+variant = "standard"
+language_layers = true
 
 [partitions]
 esp_size = "512M"
 boot_size = "10G"
+root_size = "rest"
+wipe_discard = false
 
 [crypt]
 boot_name = "LUKS_BOOT"
 root_name = "LUKS_ROOT"
-boot_luks_version = 1
+cipher = "aes-xts-plain64"
+key_size = 512
 boot_hash = "sha256"
-root_luks_version = 2
+boot_pbkdf_time_ms = 2000
 root_pbkdf = "argon2id"
 root_pbkdf_memory_kib = 1048576
 root_pbkdf_time_ms = 5000
-cipher = "aes-xts-plain64"
-key_size = 512
 sector_size = 4096
 keyfile_path = "/etc/luks/boot_os.keyfile"
 discard = true
+min_passphrase_len = 12
 recovery_keyslot = true
 header_backup_dir = ""
 
@@ -31,11 +45,19 @@ swap_size = "0"
 kernel_cmdline_extra = ""
 grub_timeout = 10
 grub_font = ""
+efi_bootloader_id = "ubuntu"
+efi_extra_removable = false
 kdump = true
+
+[packages]
+required = ["cryptsetup", "cryptsetup-initramfs", "grub-efi-amd64-signed", "shim-signed", "efibootmgr"]
+kernel = "linux-generic"
+extra = []
 
 [user]
 name = ""
 full_name = ""
+groups = ["adm", "cdrom", "sudo", "dip", "plugdev", "lpadmin"]
 locale = "it_IT.UTF-8"
 keyboard = "it"
 timezone = "Europe/Rome"

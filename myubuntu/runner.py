@@ -27,6 +27,22 @@ class Runner:
             with open(self.log_path, "a") as f:
                 f.write(line + "\n")
 
+    def write(self, path, content, *, mode=0o644, secret=False):
+        tag = "[dry-run] " if self.dry_run else ""
+        self.log(f"{tag}write {path} (mode {mode:o})")
+        if not secret and isinstance(content, str):
+            for l in content.splitlines():
+                self.log(f"  | {l}")
+        if self.dry_run:
+            return
+        data = content.encode() if isinstance(content, str) else content
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+        try:
+            os.fchmod(fd, mode)
+            os.write(fd, data)
+        finally:
+            os.close(fd)
+
     def run(self, cmd, *, input=None, secret=False, check=True, readonly=False):
         if isinstance(cmd, str) or not all(isinstance(a, str) for a in cmd):
             raise TypeError("cmd must be a list of str")
