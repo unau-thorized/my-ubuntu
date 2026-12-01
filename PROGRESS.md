@@ -5,7 +5,7 @@
 - Config: TOML (`tomllib`)
 - Passphrase: solo da prompt interattivo, passate a cryptsetup via stdin; mai in config, argomenti o env
 - Estrazione: layer squashfs della live (come curtin), non debootstrap
-- Git: un branch per funzionalità, merge dopo test positivi
+- Git: per questo progetto si lavora direttamente su `main` (test solo a progetto completo); un commit per microstep
 - Target: x86_64 Intel/AMD, UEFI + Secure Boot, RAM >= 8 GB, singolo SSD NVMe >= 120 GB (requisito verificato in preflight, non hardcoded)
 - Disco singolo, cancellato per intero; niente dual boot, RAID, LVM
 - Layout: ESP (chiaro) | /boot LUKS (sblocco GRUB) | root LUKS ext4 (keyfile in initramfs)
@@ -28,7 +28,7 @@
 - [x] PROGRESS.md
 - [x] struttura package e stub delle fasi
 - [x] config di esempio
-- [ ] review di Marco e merge
+- [x] review di Marco e merge
 
 ### 2. Rilievo del sistema attuale
 - [x] `lsblk -f`, `/etc/crypttab`, `/etc/fstab`, config GRUB, header `luksDump`
