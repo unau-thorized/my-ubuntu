@@ -1,0 +1,17 @@
+[target]
+disk = ""
+hostname = "myubuntu"
+
+[partitions]
+esp_size = "1G"
+boot_size = "2G"
+
+[crypt]
+boot_name = "cryptboot"
+root_name = "cryptroot"
+
+[user]
+name = ""
+locale = "it_IT.UTF-8"
+keyboard = "it"
+timezone = "Europe/Rome"
