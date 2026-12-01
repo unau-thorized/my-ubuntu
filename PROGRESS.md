@@ -28,8 +28,9 @@
 - [ ] review di Marco e merge
 
 ### 2. Rilievo del sistema attuale
-- [ ] `lsblk -f`, `/etc/crypttab`, `/etc/fstab`, config GRUB, header `luksDump`
-- [ ] definire config target
+- [x] `lsblk -f`, `/etc/crypttab`, `/etc/fstab`, config GRUB, header `luksDump`
+- [x] schema `example.toml`
+- [ ] chiarire: GRUB_ENABLE_CRYPTODISK (grub.d?), conf-hook initramfs, p2 da 10M, p4/WINDOWSDATA
 
 ### 3. runner (subprocess, dry-run, log)
 ### 4. preflight
