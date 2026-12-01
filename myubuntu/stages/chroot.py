@@ -106,8 +106,8 @@ def install_packages(ctx):
     if not missing and not purge:
         ctx.runner.log("tutti i pacchetti richiesti sono già presenti")
         return
-    setup_cdrom_repo(ctx)
     try:
+        setup_cdrom_repo(ctx)
         if missing:
             system.chroot(ctx, "apt-get", *APT_OPTS, "install", "-y", "--no-install-recommends", *missing)
         if purge:
@@ -122,10 +122,18 @@ def write_keyfile(ctx):
     c = ctx.cfg["crypt"]
     lay = system.layout(ctx)
     kf = ctx.tpath(c["keyfile_path"])
+    devs = (lay["boot"], lay["root"])
+    if not ctx.dry_run and os.path.exists(kf):
+        ok = all(ctx.runner.run(["cryptsetup", "open", "--test-passphrase", "--key-file", kf, d],
+                                check=False, readonly=True).returncode == 0 for d in devs)
+        if not ok:
+            raise InstallError(f"{kf} esiste ma non apre i volumi")
+        ctx.runner.log("keyfile già presente e valido")
+        return
     ctx.runner.run(["mkdir", "-p", os.path.dirname(kf)])
     ctx.runner.run(["chmod", "0700", os.path.dirname(kf)])
     ctx.runner.write(kf, os.urandom(4096), mode=0o400, secret=True)
-    for dev in (lay["boot"], lay["root"]):
+    for dev in devs:
         crypt.add_key_from_file(ctx, dev, crypt.SLOT_KEYFILE, kf, fast_pbkdf=True)
 
 
@@ -159,8 +167,7 @@ def make_swapfile(ctx):
 
 
 def configure_initramfs(ctx):
-    pattern = os.path.join(os.path.dirname(ctx.cfg["crypt"]["keyfile_path"]), "*.keyfile")
-    set_conf_var(ctx, "/etc/cryptsetup-initramfs/conf-hook", "KEYFILE_PATTERN", pattern)
+    set_conf_var(ctx, "/etc/cryptsetup-initramfs/conf-hook", "KEYFILE_PATTERN", ctx.cfg["crypt"]["keyfile_path"])
     ctx.runner.write(ctx.tpath("/etc/initramfs-tools/conf.d/myubuntu.conf"), "UMASK=0077\n")
 
 

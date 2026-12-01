@@ -93,7 +93,7 @@ class DryRunPlanTest(unittest.TestCase):
         self.assertIn("LUKS_ROOT UUID=", text)
         self.assertIn("luks,discard", text)
         self.assertIn("/swapfile none swap", text)
-        self.assertIn("KEYFILE_PATTERN=/etc/luks/*.keyfile", text)
+        self.assertIn("KEYFILE_PATTERN=/etc/luks/boot_os.keyfile", text)
         self.assertIn("UMASK=0077", text)
         self.assertIn("grub-install", text)
         self.assertIn("--uefi-secure-boot", text)
