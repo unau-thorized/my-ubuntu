@@ -1,5 +1,8 @@
 # my-ubuntu
 
+> **STATO: SPERIMENTALE — non ancora collaudato su hardware reale. Usare solo in macchina virtuale.**
+> **STATUS: EXPERIMENTAL — not yet tested on real hardware. Use only in a virtual machine.**
+
 > ## ⚠️ DISCLAIMER — LEGGERE PRIMA DI QUALSIASI USO / READ BEFORE ANY USE
 >
 > **IT** — Questo software **CANCELLA E SOVRASCRIVE DISCHI** e configura la cifratura del sistema. È fornito **"COSÌ COM'È"**, senza alcuna garanzia, espressa o implicita, di funzionamento, idoneità a uno scopo, sicurezza o assenza di errori.
