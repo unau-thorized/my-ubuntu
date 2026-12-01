@@ -6,6 +6,7 @@
 - Passphrase: solo da prompt interattivo, passate a cryptsetup via stdin; mai in config, argomenti o env
 - Estrazione: layer squashfs della live (come curtin), non debootstrap
 - Git: un branch per funzionalità, merge dopo test positivi
+- Genericità: nessun valore legato a una macchina nel codice; tutto da config o rilevato a runtime (device, naming partizioni nvme/sata, UEFI, layer squashfs, versione Ubuntu); config diversa per ogni macchina
 
 ## Step
 
